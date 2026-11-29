@@ -1,0 +1,41 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parkour-chaos-windows
+          path: target/release/parkour-chaos.exe
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev libxkbcommon-dev
+      - run: cargo build --release
+      - name: Pack tar.gz
+        run: tar czf parkour-chaos-linux.tar.gz -C target/release parkour-chaos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parkour-chaos-linux-tar
+          path: parkour-chaos-linux.tar.gz
+      - name: Build .deb
+        run: |
+          cargo install cargo-deb
+          cargo deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parkour-chaos-linux-deb
+          path: target/debian/*.deb
